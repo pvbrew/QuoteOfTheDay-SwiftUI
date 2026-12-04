@@ -46,7 +46,7 @@ final class QuoteAggregateModel {
 		try context.save()
 	}
 	
-	func removeFavourite(
+	private func removeFavourite(
 		quote: FavouriteQuote,
 		context: ModelContext
 	) throws {

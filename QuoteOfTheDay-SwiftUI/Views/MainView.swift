@@ -7,6 +7,7 @@
 
 import SwiftUI
 import SwiftData
+import ComposableArchitecture
 
 struct MainView: View {
 	enum FetchingQuoteState {
@@ -23,6 +24,9 @@ struct MainView: View {
 			case .loading: return .loading
 			case .loaded, .failed: return .finished
 		}
+	}
+	@State private var favouritesStore = Store(initialState: FavouritesFeature.State()) {
+		FavouritesFeature()
 	}
 	
 	init(
@@ -71,7 +75,7 @@ struct MainView: View {
 				}
 			})
 			.navigationDestination(isPresented: $isShowingFavourites) {
-				FavouritesView(quoteAggregateModel: quoteAggregateModel)
+				FavouritesView(store: favouritesStore)
 			}
 		})
 		.padding()

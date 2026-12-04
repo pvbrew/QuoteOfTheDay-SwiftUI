@@ -13,7 +13,7 @@ struct QuoteOfTheDay_SwiftUIApp: App {
     var body: some Scene {
         WindowGroup {
             MainView()
-				.modelContainer(for: FavouriteQuote.self)
+				.modelContainer(.shared)
         }
     }
 }
