@@ -7,6 +7,7 @@
 
 import SwiftUI
 
+// TODO: Check whether to delete it
 extension View {
 	func errorAlert(message: Binding<String?>) -> some View {
 		alert(
