@@ -51,7 +51,7 @@ struct FavouritesFeature {
 				state.alert = .error(error)
 				return .none
 			case .delete(let indexSet):
-				let quotesToDelete = indexSet.map { index in	// TODO: Check whether I can use id instead of using indexSet and loop
+				let quotesToDelete = indexSet.map { index in
 					state.favourites[index]
 				}
 				return .run { send in
