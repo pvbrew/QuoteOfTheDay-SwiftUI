@@ -7,7 +7,6 @@
 
 import SwiftData
 
-// TODO: Something temporary. Once all the views moved to TCA, delete it and use the FavouritesClient to instantiate it.
 extension ModelContainer {
 	nonisolated static let shared: ModelContainer = {
 		do {

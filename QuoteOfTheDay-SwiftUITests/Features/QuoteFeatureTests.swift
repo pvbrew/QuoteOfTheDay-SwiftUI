@@ -232,7 +232,7 @@ struct QuoteFeatureTests {
 			state.alert = .error(TestError())
 		}
 	}
-	// TODO: toggle while not loaded
+	
 	@Test func quoteFeature_whenTogglingWhileNoQuoteIsLoaded_nothingShouldHappen() async {
 		// Given
 		let store = TestStore(initialState: QuoteFeature.State()) {
