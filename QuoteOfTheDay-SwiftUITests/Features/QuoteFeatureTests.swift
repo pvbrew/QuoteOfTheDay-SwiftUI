@@ -136,6 +136,38 @@ struct QuoteFeatureTests {
 		}
 	}
 	
+	@Test func quoteFeature_whenFetchingWhileTogglingIsInFlight_toggleResultShouldBeDropped() async {
+		// Given
+		let clock = TestClock()
+		let otherQuote = Quote(quote: "Other quote", author: "Other author")
+		let store = TestStore(
+			initialState: QuoteFeature.State(loadState: .loaded(quote))
+		) {
+			QuoteFeature()
+		} withDependencies: { dependencies in
+			dependencies.favouritesClient.toggleFavourite = { _ in
+				try await clock.sleep(for: .seconds(1))
+				return true
+			}
+			dependencies.quoteClient.randomQuote = { otherQuote }
+			dependencies.favouritesClient.isFavourite = { _ in false }
+		}
+		
+		// When
+		await store.send(.toggleFavourite)
+		await store.send(.fetchQuote) { state in
+			state.loadState = .loading
+		}
+		await store.receive(\.quoteFetched, otherQuote) { state in
+			state.loadState = .loaded(otherQuote)
+		}
+		await store.receive(\.isFavouriteResponded, false)
+		await clock.advance(by: .seconds(1))
+		
+		// Then
+		// No .favouriteToggled is received: isFavourite stays false for the new quote
+	}
+	
 	// MARK: - Toggle tests
 	@Test func quoteFeature_whenTogglingANonFavouriteQuote_quoteShouldBecomeFavourite() async {
 		// Given

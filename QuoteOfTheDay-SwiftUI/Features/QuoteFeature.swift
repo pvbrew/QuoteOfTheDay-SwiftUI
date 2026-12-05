@@ -35,6 +35,11 @@ struct QuoteFeature {
 		enum Alert {}
 	}
 	
+	private enum CancelID {
+		case fetch
+		case favourite
+	}
+	
 	@Dependency(\.quoteClient) var quoteClient
 	@Dependency(\.favouritesClient) var favouritesClient
 	
@@ -43,14 +48,18 @@ struct QuoteFeature {
 			switch action {
 			case .fetchQuote:
 				state.loadState = .loading
-				return .run { send in
-					do {
-						let quote = try await quoteClient.randomQuote()
-						await send(.quoteFetched(quote))
-					} catch {
-						await send(.quoteFetchFailed(error))
+				return .merge(
+					.cancel(id: CancelID.favourite),
+					.run { send in
+						do {
+							let quote = try await quoteClient.randomQuote()
+							await send(.quoteFetched(quote))
+						} catch {
+							await send(.quoteFetchFailed(error))
+						}
 					}
-				}
+					.cancellable(id: CancelID.fetch, cancelInFlight: true)
+				)
 			case .quoteFetched(let quote):
 				state.loadState = .loaded(quote)
 				state.isFavourite = false
@@ -77,6 +86,7 @@ struct QuoteFeature {
 						await send(.toggleFavouriteFailed(error))
 					}
 				}
+				.cancellable(id: CancelID.favourite)
 			case .favouriteToggled(let isFavourite):
 				state.isFavourite = isFavourite
 				state.didToggle = true
@@ -113,6 +123,7 @@ struct QuoteFeature {
 				await send(.isFavouriteFailed(error))
 			}
 		}
+		.cancellable(id: CancelID.favourite, cancelInFlight: true)
 	}
 }
 
