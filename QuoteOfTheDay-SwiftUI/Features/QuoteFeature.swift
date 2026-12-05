@@ -65,6 +65,7 @@ struct QuoteFeature {
 				state.alert = .error(error)
 				return .none
 			case .toggleFavourite:
+				state.didToggle = false
 				guard case .loaded(let quote) = state.loadState else {
 					return .none
 				}
@@ -78,7 +79,7 @@ struct QuoteFeature {
 				}
 			case .favouriteToggled(let isFavourite):
 				state.isFavourite = isFavourite
-				state.didToggle.toggle()
+				state.didToggle = true
 				return .none
 			case .toggleFavouriteFailed(let error):
 				state.alert = .error(error)

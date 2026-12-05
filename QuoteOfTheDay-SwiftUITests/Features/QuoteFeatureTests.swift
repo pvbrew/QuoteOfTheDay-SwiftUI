@@ -184,7 +184,7 @@ struct QuoteFeatureTests {
 		}
 	}
 	
-	@Test func quoteFeature_whenTogglingTwice_didToggleShouldChangeEachTime() async {
+	@Test func quoteFeature_whenTogglingTwice_didToggleShouldBeResetAndSetAgainEachTime() async {
 		// Given
 		let store = TestStore(
 			initialState: QuoteFeature.State(loadState: .loaded(quote))
@@ -202,11 +202,13 @@ struct QuoteFeatureTests {
 			state.isFavourite = true
 			state.didToggle = true
 		}
-		await store.send(.toggleFavourite)
+		await store.send(.toggleFavourite) { state in
+			state.didToggle = false
+		}
 		
 		// Then
 		await store.receive(\.favouriteToggled, true) { state in
-			state.didToggle = false
+			state.didToggle = true
 		}
 	}
 	
