@@ -6,7 +6,7 @@
 //
 
 import SwiftUI
-import SwiftData
+import ComposableArchitecture
 
 struct MainView: View {
 	enum FetchingQuoteState {
@@ -14,86 +14,53 @@ struct MainView: View {
 		case finished
 	}
 	
-	@State private var quoteAggregateModel: QuoteAggregateModel
-	@State private var isShowingFavourites = false
-	@Environment(\.modelContext) private var context
-	@State private var errorTogglingFavourite: String?
+	@Bindable var store: StoreOf<QuoteFeature>
 	private var fetchingQuoteState: FetchingQuoteState {
-		switch quoteAggregateModel.loadState {
+		switch store.loadState {
 			case .loading: return .loading
 			case .loaded, .failed: return .finished
 		}
-	}
-	
-	init(
-		quoteAggregateModel: QuoteAggregateModel = QuoteAggregateModel()
-	) {
-		self.quoteAggregateModel = quoteAggregateModel
 	}
 
     var body: some View {
 		NavigationStack(root: {
 			VStack(content: {
-				switch quoteAggregateModel.loadState {
+				switch store.loadState {
 				case .loading:
 					LoadingView()
 				case .loaded(let quote):
-					QuoteView(quote: quote) {
-							Task {
-								await quoteAggregateModel.fetchRandomQuote()
-							}
-						} onFavouriteToggle: {
-							do {
-								try quoteAggregateModel.toggleFavourite(
-									quote: quote,
-									context: context
-								)
-								return true
-							} catch {
-								errorTogglingFavourite = error.localizedDescription
-								return false
-							}
-						}
+					QuoteView(store: store, quote: quote)
 				case .failed(let error):
 					ErrorView(error: error) {
-						Task {
-							await quoteAggregateModel.fetchRandomQuote()
-						}
+						store.send(.fetchQuote)
 					}
 				}
 			})
 			.animation(.easeInOut, value: fetchingQuoteState)
 			.toolbar(content: {
 				Button {
-					isShowingFavourites = true
+					store.send(.favouritesButtonTapped)
 				} label: {
 					Text("Favourites")
 				}
 			})
-			.navigationDestination(isPresented: $isShowingFavourites) {
-				FavouritesView(quoteAggregateModel: quoteAggregateModel)
+			.navigationDestination(item: $store.scope(\.favourites, action: \.favourites)) { favouritesStore in
+				FavouritesView(store: favouritesStore)
 			}
 		})
 		.padding()
-		.errorAlert(message: $errorTogglingFavourite)
+		.alert($store.scope(\.alert, action: \.alert))
 		.task {
-			await quoteAggregateModel.fetchRandomQuote()
+			await store.send(.fetchQuote).finish()
 		}
     }
 }
 
 #Preview {
-	final class MockAPIClient: APIClientProtocol {
-		func getRandomQuote() async throws -> Quote {
-			Quote(quote: "Quote", author: "Author")
-		}
-	}
-	let container = try! ModelContainer(
-		for: FavouriteQuote.self,
-		configurations: ModelConfiguration(isStoredInMemoryOnly: true)
-	)
-	return MainView(
-		quoteAggregateModel: QuoteAggregateModel(apiClient: MockAPIClient())
-	)
-	.modelContainer(container)
+	MainView(store: Store(initialState: QuoteFeature.State(), reducer: {
+		QuoteFeature()
+	}, withDependencies: { dependencies in
+		dependencies.quoteClient = .previewValue
+		dependencies.favouritesClient = .previewValue
+	}))
 }

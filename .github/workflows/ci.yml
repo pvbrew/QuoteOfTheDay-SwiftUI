@@ -4,7 +4,6 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -49,4 +48,6 @@ jobs:
             -project QuoteOfTheDay-SwiftUI.xcodeproj \
             -scheme QuoteOfTheDay-SwiftUI \
             -destination "id=$SIM_UDID" \
+            -skipMacroValidation \
+            -skipPackagePluginValidation \
             CODE_SIGNING_ALLOWED=NO
