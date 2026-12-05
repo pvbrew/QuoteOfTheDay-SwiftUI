@@ -6,14 +6,17 @@
 //
 
 import SwiftUI
-import SwiftData
+import ComposableArchitecture
 
 @main
 struct QuoteOfTheDay_SwiftUIApp: App {
+	static let store = Store(initialState: QuoteFeature.State()) {
+		QuoteFeature()
+	}
+	
     var body: some Scene {
         WindowGroup {
-            MainView()
-				.modelContainer(.shared)
+			MainView(store: QuoteOfTheDay_SwiftUIApp.store)
         }
     }
 }
