@@ -12,12 +12,6 @@ import ComposableArchitecture
 
 @MainActor
 struct FavouritesFeatureTests {
-	private struct TestError: LocalizedError, Equatable {
-		var errorDescription: String? {
-			"Test error"
-		}
-	}
-	
 	private let quote1 = Quote(quote: "Quote1", author: "Author1")
 	private let quote2 = Quote(quote: "Quote2", author: "Author2")
 	private let quote3 = Quote(quote: "Quote3", author: "Author3")

@@ -1,5 +1,5 @@
 //
-//  FavouritesLocalClient.swift
+//  FavouritesClient.swift
 //  QuoteOfTheDay-SwiftUI
 //
 //  Created by Panagiotis Vakalis on 3/12/26.
