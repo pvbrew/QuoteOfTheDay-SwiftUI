@@ -60,7 +60,7 @@ struct QuoteFeatureTests {
 		}
 	}
 	
-	@Test func quoteFeature_whenFetchingQuoteFails_loadStatShouldBeFailed() async {
+	@Test func quoteFeature_whenFetchingQuoteFails_loadStateShouldBeFailed() async {
 		// Given
 		let store = TestStore(initialState: QuoteFeature.State()) {
 			QuoteFeature()
