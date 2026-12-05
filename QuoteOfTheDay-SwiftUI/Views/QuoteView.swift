@@ -6,32 +6,12 @@
 //
 
 import SwiftUI
-import SwiftData
+import ComposableArchitecture
 
 struct QuoteView: View {
-	private let quote: Quote
-	let onFetchNewQuote: () -> Void
-	let onFavouriteToggle: () -> Bool
-	@Query private var matchingFavouriteQuotes: [FavouriteQuote]
-	private var isFavourite: Bool {
-		!matchingFavouriteQuotes.isEmpty
-	}
+	let store: StoreOf<QuoteFeature>
+	let quote: Quote
 	@State private var isPopping = false
-	
-	init(
-		quote: Quote,
-		onFetchNewQuote: @escaping () -> Void,
-		onFavouriteToggle: @escaping () -> Bool
-	) {
-		self.quote = quote
-		self.onFetchNewQuote = onFetchNewQuote
-		self.onFavouriteToggle = onFavouriteToggle
-		_matchingFavouriteQuotes = Query(
-			filter: #Predicate<FavouriteQuote> { favouriteQuote in
-				favouriteQuote.quote == quote.quote
-				&& favouriteQuote.author == quote.author
-			})
-	}
 	
     var body: some View {
 		VStack(spacing: 8.0) {
@@ -46,37 +26,30 @@ struct QuoteView: View {
 				}
 				.accessibilityElement(children: .combine)
 				Button {
-					guard onFavouriteToggle() else { return }
-					withAnimation(
-						.spring(
-							response: 0.2,
-							dampingFraction: 0.4
-						)
-					) {
-						isPopping = true
-					} completion: {
-						withAnimation(
-							.spring(
-								response: 0.2,
-								dampingFraction: 0.4
-							)
-						) {
-							isPopping = false
-						}
-					}
+					store.send(.toggleFavourite)
 				} label: {
-					Image(systemName: isFavourite ? "heart.fill" : "heart")
-						.foregroundStyle(isFavourite ? .red : .gray)
-						.animation(.easeInOut, value: isFavourite)
+					Image(systemName: store.isFavourite ? "heart.fill" : "heart")
+						.foregroundStyle(store.isFavourite ? .red : .gray)
+						.animation(.easeInOut, value: store.isFavourite)
 						.scaleEffect(isPopping ? 1.3 : 1.0)
 				}
 				.accessibilityLabel(
-					isFavourite ? "Remove from favourites" : "Add to favourites"
+					store.isFavourite ? "Remove from favourites" : "Add to favourites"
 				)
 			}
 			Spacer()
 			Button("New Quote") {
-				onFetchNewQuote()
+				store.send(.fetchQuote)
+			}
+		}
+		.onChange(of: store.didToggle) { _, didToggle in
+			guard didToggle else { return }
+			withAnimation(.spring(response: 0.2, dampingFraction: 0.4)) {
+				isPopping = true
+			} completion: {
+				withAnimation(.spring(response: 0.2, dampingFraction: 0.4)) {
+					isPopping = false
+				}
 			}
 		}
     }
@@ -84,31 +57,38 @@ struct QuoteView: View {
 
 #Preview("Favourite quote") {
 	let quote = Quote(quote: "Quote", author: "Author")
-	let container = try! ModelContainer(
-		for: FavouriteQuote.self,
-		configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+	return QuoteView(
+		store: Store(
+			initialState: QuoteFeature.State(
+				loadState: .loaded(quote),
+				isFavourite: true
+			),
+			reducer: {
+				QuoteFeature()
+			},
+			withDependencies: { dependencies in
+				dependencies.favouritesClient = .previewValue
+			}
+		),
+		quote: quote
 	)
-	let context = ModelContext(container)
-	context.insert(FavouriteQuote(quote: quote.quote, author: quote.author))
-	try! context.save()
-	
-	return QuoteView(quote: quote, onFetchNewQuote: {
-	}, onFavouriteToggle: {
-		true
-	}).modelContainer(container)
 }
 
 #Preview("Non favourite quote") {
 	let quote = Quote(quote: "Quote", author: "Author")
-	let container = try! ModelContainer(
-		for: FavouriteQuote.self,
-		configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+	return QuoteView(
+		store: Store(
+			initialState: QuoteFeature.State(
+				loadState: .loaded(quote),
+				isFavourite: false
+			),
+			reducer: {
+				QuoteFeature()
+			},
+			withDependencies: { dependencies in
+				dependencies.favouritesClient = .previewValue
+			}
+		),
+		quote: quote
 	)
-	let context = ModelContext(container)
-	context.insert(FavouriteQuote(quote: "Quote1", author: "Author1"))
-	
-	return QuoteView(quote: quote, onFetchNewQuote: {
-	}, onFavouriteToggle: {
-		true
-	}).modelContainer(container)
 }
