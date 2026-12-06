@@ -7,19 +7,25 @@
 
 import ComposableArchitecture
 
-// TODO: Add unit tests
 @DependencyClient
 struct QuoteClient {
 	var randomQuote: () async throws -> Quote
 }
 
 extension QuoteClient: DependencyKey {
-	static let liveValue = QuoteClient {
-		try await APIClient().getRandomQuote()
+	static var liveValue: QuoteClient {
+		@Dependency(\.apiClient) var apiClient
+		return live(apiClient: apiClient)
 	}
 	static let testValue = QuoteClient()
 	static let previewValue = QuoteClient {
 		Quote(quote: "Quote", author: "Author")
+	}
+	
+	private static func live(apiClient: APIClientProtocol) -> QuoteClient {
+		QuoteClient {
+			try await apiClient.getRandomQuote()
+		}
 	}
 }
 
