@@ -24,19 +24,13 @@ Built with [The Composable Architecture](https://github.com/pointfreeco/swift-co
   - `FavouritesClient` reads and writes favourites in SwiftData.
   - Each client has `liveValue`, `previewValue` and `testValue`. The default `testValue` is "unimplemented", so a test fails if it calls a dependency it didn't override.
 - **Networking** (`APIClient/`, `Adapters/`, `Builders/`, `URLSession/`) is built on protocols (`APIClient`, `SessionAdapter`, `URLBuilder`), so every piece can be mocked.
-- **Storage** (`Storage/`) holds the SwiftData `FavouriteQuote` model and the shared `ModelContainer`, which only `FavouritesClient` uses.
+- **Storage** (`Storage/`) holds the SwiftData `FavouriteQuote` model and the shared `ModelContainer`. `FavouritesClient` is the only code that reads it, through the `modelContainer` dependency.
 
 ```
 View ──action──▶ Reducer ──effect──▶ Client (Quote / Favourites)
   ▲                 │
   └───── state ◀────┘
 ```
-
-## Requirements
-
-- Xcode 27+
-- iOS 27+
-- [swift-composable-architecture](https://github.com/pointfreeco/swift-composable-architecture) 1.26+, resolved automatically by Swift Package Manager
 
 ## Getting started
 
@@ -47,9 +41,6 @@ open QuoteOfTheDay-SwiftUI.xcodeproj
 ```
 
 Select the `QuoteOfTheDay-SwiftUI` scheme and run on a simulator. Xcode resolves the Swift Package dependencies on first open. When it asks, choose **Trust & Enable** for the TCA macros.
-```
-
-Select the `QuoteOfTheDay-SwiftUI` scheme and run on a simulator.
 
 ## Tests
 
