@@ -9,7 +9,6 @@ import Foundation
 import ComposableArchitecture
 import SwiftData
 
-// TODO: Add unit tests
 @DependencyClient
 struct FavouritesClient {
 	var all: () async throws -> [Quote]
@@ -19,7 +18,10 @@ struct FavouritesClient {
 }
 
 extension FavouritesClient: DependencyKey {
-	static let liveValue = FavouritesClient.live(container: .shared)
+	static var liveValue: FavouritesClient {
+		@Dependency(\.modelContainer) var container
+		return live(container: container)
+	}
 	static let testValue = FavouritesClient()
 	static let previewValue = FavouritesClient {
 		[]
