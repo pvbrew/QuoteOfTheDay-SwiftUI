@@ -7,7 +7,7 @@
 
 import Foundation
 
-struct Quote: Codable {
+struct Quote: Codable, Equatable, Hashable {
 	let quote: String
 	let author: String
 

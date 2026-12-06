@@ -6,83 +6,59 @@
 //
 
 import SwiftUI
-import SwiftData
+import ComposableArchitecture
 
 struct FavouritesView: View {
-	@Query private var favouriteQuotes: [FavouriteQuote]
-	@Environment(\.modelContext) private var context
-	private let quoteAggregateModel: QuoteAggregateModel
-	@State private var errorDeletingFavourite: String?
-	
-	init(quoteAggregateModel: QuoteAggregateModel) {
-		self.quoteAggregateModel = quoteAggregateModel
-	}
+	@Bindable var store: StoreOf<FavouritesFeature>
 	
     var body: some View {
-		if !favouriteQuotes.isEmpty {
-			List {
-				ForEach(favouriteQuotes) { favouriteQuote in
-					FavouriteView(
-						quote: Quote(
-							quote: favouriteQuote.quote,
-							author: favouriteQuote.author
-						)
-					)
-					.listRowBackground(Color.clear)
-				}
-				.onDelete { indexSet in
-					indexSet.forEach { index in
-						do {
-							try quoteAggregateModel.removeFavourite(
-								quote: favouriteQuotes[index],
-								context: context
-							)
-						} catch {
-							errorDeletingFavourite = error.localizedDescription
-						}
+		Group {
+			if !store.favourites.isEmpty {
+				List {
+					ForEach(store.favourites, id: \.self) { favouriteQuote in
+						FavouriteView(quote: favouriteQuote)
+							.listRowBackground(Color.clear)
 					}
+					.onDelete(perform: { indexSet in
+						store.send(.delete(indexSet))
+					})
 				}
+				.scrollContentBackground(.hidden)
+			} else {
+				ContentUnavailableView(
+					"No favourites",
+					systemImage: "heart.slash"
+				)
 			}
-			.scrollContentBackground(.hidden)
-			.errorAlert(message: $errorDeletingFavourite)
-		} else {
-			ContentUnavailableView("No favourites", systemImage: "heart.slash")
+		}
+		.alert($store.scope(\.$alert, action: \.alert))
+		.task {
+			await store.send(.loadFavourites).finish()
 		}
     }
 }
 
 #Preview("With favourites") {
-	final class MockAPIClient: APIClientProtocol {
-		func getRandomQuote() async throws -> Quote {
-			Quote(quote: "Quote", author: "Author")
-		}
-	}
-	let container = try! ModelContainer(
-		for: FavouriteQuote.self,
-		configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+	FavouritesView(
+		store: Store(initialState: FavouritesFeature.State(), reducer: {
+			FavouritesFeature()
+		}, withDependencies: { dependencies in
+			dependencies.favouritesClient.all = {
+				[
+					Quote(quote: "Quote 1", author: "Author 1"),
+					Quote(quote: "Quote 2", author: "Author 2")
+				]
+			}
+		})
 	)
-	let context = ModelContext(container)
-	context.insert(FavouriteQuote(quote: "Quote", author: "Author"))
-	context.insert(FavouriteQuote(quote: "Quote", author: "Author"))
-	try! context.save()
-	return FavouritesView(
-		quoteAggregateModel: QuoteAggregateModel(apiClient: MockAPIClient())
-	)
-	.modelContainer(container)
 }
 
 #Preview("No favourites") {
-	final class MockAPIClient: APIClientProtocol {
-		func getRandomQuote() async throws -> Quote {
-			Quote(quote: "Quote", author: "Author")
-		}
-	}
-	let container = try! ModelContainer(
-		for: FavouriteQuote.self,
-		configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+	FavouritesView(
+		store: Store(initialState: FavouritesFeature.State(), reducer: {
+			FavouritesFeature()
+		}, withDependencies: { dependencies in
+			dependencies.favouritesClient.all = { [] }
+		})
 	)
-	return FavouritesView(
-		quoteAggregateModel: QuoteAggregateModel(apiClient: MockAPIClient())
-	)
-	.modelContainer(container)
 }

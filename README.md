@@ -13,15 +13,24 @@ A SwiftUI iOS app that fetches a random quote and lets you save your favourites.
 
 ## Architecture
 
-- **SwiftUI** views (`Views/`)
-- **Aggregate model** (`QuoteAggregateModel`) coordinating fetching and favourites
-- **Networking** layer built on protocols (`APIClient`, `SessionAdapter`, `URLBuilder`) so every piece can be mocked
-- **Storage** for favourite quotes
+Built with [The Composable Architecture](https://github.com/pointfreeco/swift-composable-architecture) (TCA). State changes only through actions handled by reducers, and side effects go through injectable dependencies.
 
-## Requirements
+- **Features** (`Features/`)
+  - `QuoteFeature` loads a random quote, toggles its favourite state and presents the favourites list.
+  - `FavouritesFeature` loads and deletes saved favourites.
+- **Views** (`Views/`) are SwiftUI views driven by a `StoreOf<Feature>`, with no business logic of their own.
+- **Dependencies** (`Dependencies/`) are TCA clients injected into the reducers:
+  - `QuoteClient` fetches a random quote through `APIClient`.
+  - `FavouritesClient` reads and writes favourites in SwiftData.
+  - Each client has `liveValue`, `previewValue` and `testValue`. The default `testValue` is "unimplemented", so a test fails if it calls a dependency it didn't override.
+- **Networking** (`APIClient/`, `Adapters/`, `Builders/`, `URLSession/`) is built on protocols (`APIClient`, `SessionAdapter`, `URLBuilder`), so every piece can be mocked.
+- **Storage** (`Storage/`) holds the SwiftData `FavouriteQuote` model and the shared `ModelContainer`. `FavouritesClient` is the only code that reads it, through the `modelContainer` dependency.
 
-- Xcode 27+
-- iOS 27+
+```
+View ──action──▶ Reducer ──effect──▶ Client (Quote / Favourites)
+  ▲                 │
+  └───── state ◀────┘
+```
 
 ## Getting started
 
@@ -31,15 +40,21 @@ cd QuoteOfTheDay-SwiftUI
 open QuoteOfTheDay-SwiftUI.xcodeproj
 ```
 
-Select the `QuoteOfTheDay-SwiftUI` scheme and run on a simulator.
+Select the `QuoteOfTheDay-SwiftUI` scheme and run on a simulator. Xcode resolves the Swift Package dependencies on first open. When it asks, choose **Trust & Enable** for the TCA macros.
 
 ## Tests
 
-Unit tests use XCTest with protocol-based mocks. Run them with `Cmd+U` in Xcode or:
+- **Features:** Swift Testing with TCA's `TestStore`. Every state change and effect is asserted, with clients overridden through `withDependencies`.
+- **Clients:** `FavouritesClient` runs against an in-memory SwiftData container. `QuoteClient` runs against a stubbed `APIClientProtocol`.
+- **Networking:** XCTest with protocol-based mocks.
+
+Run them with `Cmd+U` in Xcode, or:
 
 ```bash
-xcodebuild test -scheme QuoteOfTheDay-SwiftUI -destination 'platform=iOS Simulator,name=iPhone 17 Pro'
+xcodebuild test -scheme QuoteOfTheDay-SwiftUI -destination 'platform=iOS Simulator,name=iPhone 18 Pro,OS=27.2' -skipMacroValidation -skipPackagePluginValidation
 ```
+
+The two skip flags let `xcodebuild` run the package macros and plugins without the interactive trust prompt. CI uses them too.
 
 ## License
 
